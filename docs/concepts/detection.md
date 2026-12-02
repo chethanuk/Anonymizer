@@ -101,6 +101,7 @@ records use the same caller-provided IDs in `result.failed_records`. Use
 | `builtin_regexes` | `True` | Enable built-in recognizers for supported labels in the effective detection scope. |
 | `regex_rules` | `[]` | Custom `RegexRule` patterns and per-label `BuiltinRegex` settings. |
 | `validation_max_entities_per_call` | `100` | Number of detected entities to validate per LLM call. This limit may be exceeded to keep detections covering the same text together. See [Chunked validation](#chunked-validation). |
+| `validator_system_prompt` | `None` | System prompt for validator LLM calls. `None` uses a built-in prompt with role framing and a prompt-injection guardrail; a custom string is used verbatim. Blank strings are rejected. |
 | `validation_excerpt_window_chars` | `500` | Characters of context included before and after a chunk's entity spans in the validator prompt. Bounds per-chunk prompt size; not the model's context-window limit. |
 
 ---

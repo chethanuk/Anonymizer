@@ -350,6 +350,18 @@ def test_legacy_detection_workflow_without_examples(stub_input: AnonymizerInput,
     assert detector.calls == ["run"]
 
 
+def test_legacy_detection_workflow_rejects_custom_validator_system_prompt(stub_input: AnonymizerInput) -> None:
+    config = AnonymizerConfig(replace=Redact(), detect=Detect(validator_system_prompt="custom"))
+    frame = pd.DataFrame({COL_TEXT: ["Alice"], COL_FINAL_ENTITIES: [{"entities": []}], COL_ENTITIES_BY_VALUE: [{}]})
+    detector = _Replay040DetectionWorkflow(EntityDetectionResult(dataframe=frame, failed_records=[]))
+    anonymizer = Anonymizer(detection_workflow=cast(EntityDetectionWorkflow, detector))
+
+    with pytest.raises(InvalidConfigError, match="validator_system_prompt"):
+        anonymizer.run(config=config, data=stub_input)
+
+    assert detector.calls == []
+
+
 def test_legacy_detection_exports_without_examples(stub_input: AnonymizerInput, tmp_path: Path) -> None:
     config = AnonymizerConfig(replace=Redact())
     detector = _Replay040DetectionWorkflow(
@@ -1617,3 +1629,24 @@ def test_evaluate_rewrite_flags_rows_with_missed_entities(
     assert evaluated.dataframe[COL_NEEDS_HUMAN_REVIEW].tolist() == [expected_flag]
     assert str(evaluated.dataframe[COL_NEEDS_HUMAN_REVIEW].dtype) == "boolean"
     assert run_result.dataframe[COL_NEEDS_HUMAN_REVIEW].tolist() == [False] * len(run_result.dataframe)
+
+
+@pytest.mark.parametrize("prompt", [None, "ZZ-SENTINEL-127"], ids=["default", "custom"])
+def test_validator_system_prompt_reaches_detection_workflow(
+    stub_input: AnonymizerInput,
+    tmp_path: Path,
+    prompt: str | None,
+) -> None:
+    config = AnonymizerConfig(detect={"validator_system_prompt": prompt}, replace=Redact())
+    anonymizer, detection_wf, _, _ = _make_anonymizer()
+    detection_wf.build_detection_config.return_value = Mock()
+    detection_wf.build_detection_builder_for_seed.return_value = Mock()
+    seed_path = tmp_path / "seed.parquet"
+
+    anonymizer.preview(config=config, data=stub_input, num_records=1)
+    anonymizer.export_detection_config(config=config, data=stub_input, seed_path=seed_path)
+    anonymizer.export_detection_builder_for_seed(config=config, seed_path=seed_path)
+
+    assert detection_wf.run.call_args.kwargs["validator_system_prompt"] == prompt
+    assert detection_wf.build_detection_config.call_args.kwargs["validator_system_prompt"] == prompt
+    assert detection_wf.build_detection_builder_for_seed.call_args.kwargs["validator_system_prompt"] == prompt

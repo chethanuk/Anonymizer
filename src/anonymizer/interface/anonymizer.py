@@ -187,6 +187,24 @@ def _accepts_entity_label_examples(method: Callable[..., object]) -> bool:
     return _accepts_keyword(method, "entity_label_examples")
 
 
+class _DetectionValidatorPromptKwargs(TypedDict, total=False):
+    validator_system_prompt: str | None
+
+
+def _detection_validator_prompt_kwargs(
+    method: Callable[..., object], prompt: str | None
+) -> _DetectionValidatorPromptKwargs:
+    """Adapt pre-validator_system_prompt detectors without dropping an explicitly configured prompt."""
+    if _accepts_keyword(method, "validator_system_prompt"):
+        return {"validator_system_prompt": prompt}
+    if prompt is not None:
+        raise InvalidConfigError(
+            "The configured detection_workflow does not accept validator_system_prompt. "
+            "Update the workflow to accept this keyword or remove detect.validator_system_prompt."
+        )
+    return {}
+
+
 class _DetectionRegexKwargs(TypedDict, total=False):
     builtin_regexes: bool
     regex_rules: list[BuiltinRegex | RegexRule]
@@ -394,7 +412,9 @@ class Anonymizer:
             selected_models=self._selected_models.detection,
             gliner_detection_threshold=config.detect.gliner_threshold,
             validation_max_entities_per_call=config.detect.validation_max_entities_per_call,
-            validator_system_prompt=config.detect.validator_system_prompt,
+            **_detection_validator_prompt_kwargs(
+                self._detection_workflow.build_detection_config, config.detect.validator_system_prompt
+            ),
             validation_excerpt_window_chars=config.detect.validation_excerpt_window_chars,
             entity_labels=config.detect.entity_labels,
             excluded_entity_labels=config.detect.excluded_entity_labels,
@@ -432,7 +452,9 @@ class Anonymizer:
             selected_models=self._selected_models.detection,
             gliner_detection_threshold=config.detect.gliner_threshold,
             validation_max_entities_per_call=config.detect.validation_max_entities_per_call,
-            validator_system_prompt=config.detect.validator_system_prompt,
+            **_detection_validator_prompt_kwargs(
+                self._detection_workflow.build_detection_builder_for_seed, config.detect.validator_system_prompt
+            ),
             validation_excerpt_window_chars=config.detect.validation_excerpt_window_chars,
             entity_labels=config.detect.entity_labels,
             excluded_entity_labels=config.detect.excluded_entity_labels,
@@ -868,7 +890,7 @@ class Anonymizer:
             selected_models=self._selected_models.detection,
             gliner_detection_threshold=config.detect.gliner_threshold,
             validation_max_entities_per_call=config.detect.validation_max_entities_per_call,
-            validator_system_prompt=config.detect.validator_system_prompt,
+            **_detection_validator_prompt_kwargs(self._detection_workflow.run, config.detect.validator_system_prompt),
             validation_excerpt_window_chars=config.detect.validation_excerpt_window_chars,
             entity_labels=config.detect.entity_labels,
             excluded_entity_labels=config.detect.excluded_entity_labels,

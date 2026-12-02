@@ -95,6 +95,8 @@ def test_regex_validation_plugin_dependencies_do_not_require_downstream_results(
     assert COL_REGEX_DETECTION_RESULTS in config.required_columns
     assert COL_RECONCILED_CANDIDATES not in config.required_columns
     assert COL_AUGMENTED_CANDIDATES not in config.required_columns
+
+
 @pytest.mark.parametrize("prompt", ["ZZ-SENTINEL-127", None], ids=["custom", "default"])
 def test_validator_system_prompt_survives_data_designer_round_trip(tmp_path: Path, prompt: str | None) -> None:
     seed_path = tmp_path / "seed.parquet"

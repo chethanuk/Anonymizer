@@ -350,6 +350,18 @@ def test_legacy_detection_workflow_without_examples(stub_input: AnonymizerInput,
     assert detector.calls == ["run"]
 
 
+def test_legacy_detection_workflow_rejects_custom_validator_system_prompt(stub_input: AnonymizerInput) -> None:
+    config = AnonymizerConfig(replace=Redact(), detect=Detect(validator_system_prompt="custom"))
+    frame = pd.DataFrame({COL_TEXT: ["Alice"], COL_FINAL_ENTITIES: [{"entities": []}], COL_ENTITIES_BY_VALUE: [{}]})
+    detector = _Replay040DetectionWorkflow(EntityDetectionResult(dataframe=frame, failed_records=[]))
+    anonymizer = Anonymizer(detection_workflow=cast(EntityDetectionWorkflow, detector))
+
+    with pytest.raises(InvalidConfigError, match="validator_system_prompt"):
+        anonymizer.run(config=config, data=stub_input)
+
+    assert detector.calls == []
+
+
 def test_legacy_detection_exports_without_examples(stub_input: AnonymizerInput, tmp_path: Path) -> None:
     config = AnonymizerConfig(replace=Redact())
     detector = _Replay040DetectionWorkflow(
